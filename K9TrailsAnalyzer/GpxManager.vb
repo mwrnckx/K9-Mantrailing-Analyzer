@@ -1970,6 +1970,7 @@ $"(?<eu2>(\d+){Separator}(\d+){Separator}(\d+))"
             ' Všechny typy jsou platné a soubor již byl zpracován, nemusíš ukazovat formulář
             ' pokračuj dál — formulář není potřeba
         Else
+            Me.IsSaved = False
             ' musíme nechat uživatele domluvit typy -> otevři formulář
             _IsAlreadyProcessed = False 'nutné kvůli tomu aby se soubor uložil
             Dim suggestedTypes = ComputeSuggestedTypes(_tracks)
@@ -2282,8 +2283,8 @@ $"(?<eu2>(\d+){Separator}(\d+){Separator}(\d+))"
             ' --- LOGIKA VYHLEDÁNÍ CÍle (runner found?) ---
             Dim dogFoundIndex As Integer = finalDogGeoPoints.Count - 1
             Dim minDistanceToRunner As Double = Double.MaxValue
-            'prohledáváme jen konec trasy psa (posledních 10 %)
-            Dim startIndex As Integer = finalDogGeoPoints.Count * 0.9
+            'prohledáváme jen konec trasy psa (posledních 20 %)
+            Dim startIndex As Integer = finalDogGeoPoints.Count * 0.8
             For i As Integer = startIndex To finalDogGeoPoints.Count - 1
                 ' Hledáme první  bod na trase psa který je blíž než 10 m od kladeče(posledního bodu trasy kladeče)
                 Dim RunnerPosition As TrackGeoPoint = runnerGeoPoints.Last() ' pozice kladeče na konci jeho trasy

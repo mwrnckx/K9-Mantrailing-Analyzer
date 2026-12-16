@@ -165,7 +165,7 @@ Public Class TrackConverter
                     lastValidPoint = current
                 End If
             End If
-        Next
+        Next i
         ' Kontrola, zda nám po čištění něco zbylo (aspoň 2 body pro trasu)
         If cleanedPoints.Count < 2 Then Return New TrackAsGeoPoints(rawPoints.TrackType, cleanedPoints)
 
