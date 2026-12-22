@@ -178,7 +178,8 @@ Public Class PngRenderer
                                               minTileX As Single, minTileY As Single),
                                               Optional maxDeviation As TrackAsPointsF = Nothing,
                                               Optional waypointsAsPointsF As TrackAsPointsF = Nothing,
-                                             Optional maxDeviationMetres As Double = 0, Optional bestCheckPointIndex As Integer = 0
+                                              Optional maxDeviationMetres As Double = 0,
+                                              Optional bestCheckPointIndex As Integer = 0
                                               ) As Bitmap
 
         ' Vykresli statické stopy
@@ -197,53 +198,7 @@ Public Class PngRenderer
                 'DrawWindArrow(g, TrackPoints(0), arrowlength, windDirection, windSpeed)
             End If
 
-            If waypointsAsPointsF IsNot Nothing AndAlso waypointsAsPointsF.TrackPointsF.Count > 0 Then
 
-                ' 1. Seřadíme původní body (TrackPointsF) podle Time vzestupně (od nejstaršího k nejmladšímu)
-                Dim sortedTrackPoints = waypointsAsPointsF.TrackPointsF.OrderBy(Function(tp) tp.Time)
-
-                ' 2. Následně můžeme iterovat seřazenou kolekci, kde každý prvek je stále původní typ 
-                '    s vlastností Location a Time.
-                Dim i As Integer = 0
-                For Each wpt In sortedTrackPoints
-                    Dim description As String = wpt.Name ' $"checkpoint {i}" 'waypointsAsPointsF.Label
-
-                    ' Pro přístup k souřadnicím použijte Location
-                    Dim location As PointF = wpt.Location
-                    Dim _Color As Color = waypointsAsPointsF.Color
-
-                    Select Case True
-                        Case i = bestCheckPointIndex
-                            _Color = Color.Cyan
-                            description = "Best Checkpoint"
-                        Case wpt.Name = "Time Limit"
-                            _Color = Color.DarkGray
-                            afterTimeLimitTime = wpt.Time
-                            description = "Time Limit" ' Volitelné, pokud chcete nastavit i popisek
-                        Case wpt.Name = "First Contact"
-                            _Color = Color.Magenta
-                    End Select
-
-                    Dim contrastColor As Color = GetContrastColor(_Color)
-
-                    Dim brush As SolidBrush = New SolidBrush(_Color) ' plná barva pro statické stopy
-
-
-                    g.FillEllipse(brush, location.X - radius / 2, location.Y - radius / 2, radius, radius)
-                    Dim textSize = g.MeasureString(description, font)
-                    Dim textoffsetX As Single
-                    If location.X - textSize.Width - radius < 0 Then
-                        ' no space left, type text to the right of the ellipsis
-                        textoffsetX = radius
-                    Else
-                        ' there's room, write the text on the left
-                        textoffsetX = -textSize.Width - radius
-                    End If
-                    Dim textPos As New PointF(location.X + textoffsetX, location.Y - textSize.Height / 2)
-                    If Not waypointsAsPointsF.IsMoving Then DrawTextWithOutline(g, description, font, _Color, contrastColor, textPos, 5)
-                    i += 1
-                Next
-            End If
 
             For Each track In tracksAsPointsF
                 ' 2. Vytvoř pero a nastav mu kulaté spoje a zakončení
@@ -303,7 +258,6 @@ Public Class PngRenderer
 
 
                 ' popis, poslední bod atd.
-                'Dim time As String = track.TrackPointsF.Last.Time.ToString("HH:mm")
                 Dim p As PointF = TrackPoints.Last  ' poslední bod, posunutý o offset
 
                 g.FillEllipse(New SolidBrush(track.Color), p.X - radius / 2, p.Y - radius / 2, radius, radius)
@@ -350,7 +304,57 @@ Public Class PngRenderer
                 Dim textPos As New PointF(TrackPoints(0).X + textoffsetX, TrackPoints(0).Y - textSize.Height / 2)
                 DrawTextWithOutline(g, description, font, deviationColor, contrastColor, textPos, 5)
             End If
+            If waypointsAsPointsF IsNot Nothing AndAlso waypointsAsPointsF.TrackPointsF.Count > 0 Then
 
+                ' 1. Seřadíme původní body (TrackPointsF) podle Time vzestupně (od nejstaršího k nejmladšímu)
+                Dim sortedTrackPoints = waypointsAsPointsF.TrackPointsF.OrderBy(Function(tp) tp.Time)
+
+                ' 2. Následně můžeme iterovat seřazenou kolekci, kde každý prvek je stále původní typ 
+                '    s vlastností Location a Time.
+                Dim i As Integer = 0
+                For Each wpt In sortedTrackPoints
+                    Dim description As String = wpt.Name ' $"checkpoint {i}" 'waypointsAsPointsF.Label
+
+                    ' Pro přístup k souřadnicím použijte Location
+                    Dim location As PointF = wpt.Location
+                    Dim _Color As Color = waypointsAsPointsF.Color
+
+                    Select Case True
+                        Case wpt.Name = "First Contact"
+                            _Color = Color.Magenta
+                        Case wpt.Name = "Time Limit"
+                            _Color = Color.DarkGray
+                            afterTimeLimitTime = wpt.Time
+                            description = "Time Limit" ' 
+                        Case wpt.Name = "Runner Found"
+                            _Color = Color.Cyan
+                            afterTimeLimitTime = wpt.Time
+                            description = "Runner Found!"
+                        Case i = bestCheckPointIndex
+                            _Color = Color.Cyan
+                            description = "Best Checkpoint"
+                    End Select
+
+                    Dim contrastColor As Color = GetContrastColor(_Color)
+
+                    Dim brush As SolidBrush = New SolidBrush(_Color) ' plná barva pro statické stopy
+
+
+                    g.FillEllipse(brush, location.X - radius / 2, location.Y - radius / 2, radius, radius)
+                    Dim textSize = g.MeasureString(description, font)
+                    Dim textoffsetX As Single
+                    If location.X - textSize.Width - radius < 0 Then
+                        ' no space left, type text to the right of the ellipsis
+                        textoffsetX = radius
+                    Else
+                        ' there's room, write the text on the left
+                        textoffsetX = -textSize.Width - radius
+                    End If
+                    Dim textPos As New PointF(location.X + textoffsetX, location.Y - textSize.Height / 2)
+                    If Not waypointsAsPointsF.IsMoving Then DrawTextWithOutline(g, description, font, _Color, contrastColor, textPos, 5)
+                    i += 1
+                Next
+            End If
 
         End Using
 

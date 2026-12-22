@@ -778,6 +778,7 @@ Public Class GPXRecord
     Dim _wptNodes As TrackAsTrkPts
     Private _First_Contact As TrackGeoPoint = Nothing
     Private _LastWithinTimeLimit As TrackGeoPoint = Nothing
+    Private _Runner_Found As TrackGeoPoint = Nothing
 
     Public ReadOnly Property WptNodes As TrackAsTrkPts
         Get
@@ -797,7 +798,7 @@ Public Class GPXRecord
                 ' Projdeme list pozpátku a vymažeme dříve definované virtuální body
                 For i = combinedNodes.Count - 1 To 0 Step -1
                     Dim nameNode As XmlNode = TrackConverter.SelectSingleChildNode("name", combinedNodes(i))
-                    If nameNode IsNot Nothing AndAlso (nameNode.InnerText = "First Contact" OrElse nameNode.InnerText = "Time Limit") Then
+                    If nameNode IsNot Nothing AndAlso (nameNode.InnerText = "First Contact" OrElse nameNode.InnerText = "Time Limit" OrElse nameNode.InnerText = "Runner Found") Then
                         combinedNodes.RemoveAt(i)
                     End If
                 Next
@@ -826,6 +827,20 @@ Public Class GPXRecord
                     combinedNodes.Add(endNode)
                 End If
 
+                'todo: dodělat i Runner Found waypoint!
+
+                ' Vytvoříme uzel pro RunnerFound, pokud existuje
+                If _Runner_Found IsNot Nothing Then
+                    Dim endNode As XmlElement = Me.Reader.CreateElement("wpt")
+                    endNode.SetAttribute("lat", _Runner_Found.Location.Lat.ToString(System.Globalization.CultureInfo.InvariantCulture))
+                    endNode.SetAttribute("lon", _Runner_Found.Location.Lon.ToString(System.Globalization.CultureInfo.InvariantCulture))
+
+                    TrackConverter.CreateAndAddElement(endNode, "time", _Runner_Found.Time.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ"), False)
+                    TrackConverter.CreateAndAddElement(endNode, "name", "Runner Found", False)
+
+                    combinedNodes.Add(endNode)
+                End If
+
                 ' Seřazení uzlů podle času
                 Dim sortedWptNodeList As List(Of XmlNode) = combinedNodes.
                   OrderBy(Function(node)
@@ -847,7 +862,7 @@ Public Class GPXRecord
                     Dim nameNode As XmlNode = TrackConverter.SelectSingleChildNode("name", wptNode)
 
                     ' Naše virtuální body nepřepisujeme číslem
-                    If nameNode IsNot Nothing AndAlso (nameNode.InnerText = "First Contact" OrElse nameNode.InnerText = "Time Limit") Then
+                    If nameNode IsNot Nothing AndAlso (nameNode.InnerText = "First Contact" OrElse nameNode.InnerText = "Time Limit" OrElse nameNode.InnerText = "Runner Found") Then
                         ' Zůstává původní název
                     Else
                         Dim newNamei As String = $"{i}"
@@ -2295,6 +2310,7 @@ $"(?<eu2>(\d+){Separator}(\d+){Separator}(\d+))"
                 If distanceMetres <= 10 Then
                     dogFoundIndex = i
                     RunnerFound = True
+
                     Exit For
                 End If
             Next i
@@ -2303,7 +2319,7 @@ $"(?<eu2>(\d+){Separator}(\d+){Separator}(\d+))"
             ' --- OŘEZÁNÍ DAT PO NALEZENÍ KLADEČE---
             ' Ponecháme jen body od začátku do dogFoundIndex (pokud se kladeč našel), pokud se kladeč nenašel, ponecháme trasu psa celou od startu do konce
             finalDogGeoPoints = finalDogGeoPoints.Take(dogFoundIndex + 1).ToList() ' pokud se kladeč našel, ořežeme trasu psa i na konci, pokud ne, ponecháme ji celou od startu do konce
-
+            If RunnerFound Then Me._Runner_Found = finalDogGeoPoints.Last()
             ' --- REKALKULACE TOTAL DISTANCE --- (pouze z ořezaných dat)
             runnerTotalDistance = 0
             If finalRunnerGeoPoints IsNot Nothing Then
@@ -2335,7 +2351,7 @@ $"(?<eu2>(\d+){Separator}(\d+){Separator}(\d+))"
 
 
 
-    Private Shared Function AnalyzeCheckPoints(checkPoints As TrackAsTrkPts, dogGeoPoints As List(Of TrackGeoPoint), runnerGeoPoints As List(Of TrackGeoPoint), runnerFound As Boolean, TOLERATED_CORRIDOR_m As Double) As List(Of CheckpointData)
+    Private Function AnalyzeCheckPoints(checkPoints As TrackAsTrkPts, dogGeoPoints As List(Of TrackGeoPoint), runnerGeoPoints As List(Of TrackGeoPoint), runnerFound As Boolean, TOLERATED_CORRIDOR_m As Double) As List(Of CheckpointData)
 
         If runnerGeoPoints Is Nothing OrElse runnerGeoPoints.Count < 2 OrElse dogGeoPoints Is Nothing OrElse dogGeoPoints.Count = 0 Then
             Return New List(Of CheckpointData)()
@@ -2357,7 +2373,9 @@ $"(?<eu2>(\d+){Separator}(\d+){Separator}(\d+))"
         End If
 
         ' Přidání posledního bodu psa (jen když je nález!!)
-        If runnerFound Then pointsToEvaluate.Add(dogGeoPoints.Last())
+        If runnerFound Then
+            pointsToEvaluate.Add(dogGeoPoints.Last())
+        End If
 
         Dim firstDogPoint = dogGeoPoints.First()
 
